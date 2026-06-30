@@ -1,0 +1,145 @@
+    1  ip link show
+    2  nmcli con mod enp0s3 ipv4.addresses 192.168.1.100/24
+    3  nmcli connection show
+    4  nmcli con mod "Проводное подключение 1" ipv4.addresses 192.168.1.100/24
+    5  nmcli con mod "Проводное подключение 1" ipv4.gateway 192.168.1.1
+    6  nmcli con mod "Проводное подключение 1" ipv4.dns 8.8.8.8
+    7  nmcli con mod "Проводное подключение 1" ipv4.method manual
+    8  nmcli con mod "Проводное подключение 1" connection.autoconnect yes
+    9  nmcli con down "Проводное подключение 1" && nmcli con up "Проводное подключение 1"
+   10  ip addr show enp0s3
+   11  hostnamectl status
+   12  hostnamectl set-hostname mephi-2026.domain.local
+   13  hostnamectl status
+   14  ip route show default
+   15  ping -c 4 192.168.1.1
+   16  ping -c 4 8.8.8.8
+   17  ping -c 4 8.8.8.8 > /tmp/network_check.txt
+   18  ping -c 4 192.168.1.1 >> /tmp/network_check.txt
+   19  cat /tmp/network_check.txt
+   20  cp /tmp/network_check.txt ~/network_check.txt
+   21  history >> ~/project_history.txt
+   22  dnf install -y nginx tcpdump libcap-ng-utils
+   23  rpm -q nginx tcpdump libcap-ng-utils
+   24  history >> ~/project_history.txt
+   25  dnf download tcpdump --destdir=/tmp
+   26  ls -l /tmp/tcpdump*.rpm
+   27  dnf remove -y tcpdump
+   28  rpm -Uvh /tmp/tcpdump-*.rpm
+   29  tcpdump --version
+   30  cp /tmp/tcpdump-*.rpm ~/tcpdump.rpm
+   31  rpm -q nginx tcpdump libcap-ng-utils
+   32  ls -l ~/tcpdump.rpm
+   33  history >> ~/project_history.txt
+   34  lsblk
+   35  fdisk /dev/sdb <<EOF
+   36  n
+   37  p
+   38  1
+   39  w
+   40  EOF
+   41  lsblk -a
+   42  poweroff
+   43  systemctl poweroff -i
+   44  exit
+   45  lsblk
+   46  fdisk /dev/sdb <<EOF
+n
+p
+1
+
+
+w
+EOF
+
+   47  lsblk
+   48  mkfs.ext4 -L MEPHI_DATA /dev/sdb1
+   49  blkid /dev/sdb1
+   50  mkdir -p /data/mephi-web
+   51  echo "LABEL=MEPHI_DATA /data/mephi-web ext4 defaults 0 0" >> /etc/fstab
+   52  mount -a
+   53  df -h /data/mephi-web
+   54  cp /etc/fstab ~/fstab.txt
+   55  history >> ~/project_history.txt
+   56  systemctl start nginx
+   57  systemctl enable nginx
+   58  systemctl status nginx
+   59  useradd mephi-admin
+   60  echo "P@ssw0rd2026" | passwd --stdin mephi-admin
+   61  groupadd mephi-devs
+   62  usermod -aG mephi-devs mephi-admin
+   63  id mephi-admin
+   64  chown mephi-admin:mephi-devs /data/mephi-web
+   65  chmod 2775 /data/mephi-web
+   66  ls -ld /data/mephi-web
+   67  getenforce
+   68  semanage fcontext -a -t httpd_sys_content_t "/data/mephi-web(/.*)?"
+   69  restorecon -Rv /data/mephi-web
+   70  ls -Zd /data/mephi-web
+   71  setcap cap_net_raw,cap_net_admin=eip /usr/sbin/tcpdump
+   72  getcap /usr/sbin/tcpdump
+   73  sudo -u mephi-admin tcpdump --help
+   74  sed -i 's/#PermitRootLogin yes/PermitRootLogin no/g' /etc/ssh/sshd_config
+   75  echo "PermitRootLogin no" >> /etc/ssh/sshd_config
+   76  grep "PermitRootLogin" /etc/ssh/sshd_config
+   77  echo "auth required pam_deny.so" >> /etc/pam.d/login
+   78  tail -5 /etc/pam.d/login
+   79  systemctl restart sshd
+   80  history >> ~/project_history.txt
+   81  su - mephi-admin
+   82  curl http://localhost
+   83  curl http://192.168.1.100
+   84  curl -s http://192.168.1.100 > ~/curl_output.txt
+   85  cp /data/mephi-web/index.html ~/index.html
+   86  history >> ~/project_history.txt
+   87  nano /etc/nginx/nginx.conf
+   88  nginx -t
+   89  systemctl restart nginx
+   90  curl http://localhost
+   91  200~nano /etc/nginx/nginx.conf
+   92  nano /etc/nginx/nginx.conf
+   93  echo 'user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log notice;
+pid /run/nginx.pid;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    log_format  main  '\''$remote_addr - $remote_user [$time_local] "$request" '\''
+                      '\''$status $body_bytes_sent "$http_referer" '\''
+                      '\''"$http_user_agent" "$http_x_forwarded_for"'\'';
+
+    access_log  /var/log/nginx/access.log  main;
+
+    sendfile            on;
+    tcp_nopush          on;
+    keepalive_timeout   65;
+    types_hash_max_size 4096;
+
+    include             /etc/nginx/mime.types;
+    default_type        application/octet-stream;
+
+    server {
+        listen       80;
+        listen       [::]:80;
+        server_name  _;
+        root         /data/mephi-web;
+
+        include /etc/nginx/default.d/*.conf;
+
+        error_page 404 /404.html;
+        location = /404.html {
+        }
+
+        error_page 500 502 503 504 /50x.html;
+        location = /50x.html {
+        }
+    }
+}' > /etc/nginx/nginx.conf
+   94  nginx -t
+   95  systemctl restart nginx
+   96  curl http://localhost
+   97  history > ~/project_history.txt
